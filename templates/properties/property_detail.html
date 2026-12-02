@@ -1,0 +1,30 @@
+{% extends 'base.html' %}
+{% block title %}{{ object.title }}{% endblock %}
+{% block content %}
+    <h1>{{ object.title }}</h1>
+    {% if object.photo %}
+        <img src='{{ object.photo.url }}' alt='{{ object.title }}' class='photo'>
+    {% endif %}
+    <dl>
+        <dt>Тип объекта</dt><dd>{{ object.get_property_type_display }}</dd>
+        <dt>Сделка</dt><dd>{{ object.get_deal_type_display }}</dd>
+        <dt>Город</dt><dd>{{ object.city }}</dd>
+        <dt>Адрес</dt><dd>{{ object.address }}</dd>
+        <dt>Комнаты</dt><dd>{{ object.rooms }}</dd>
+        <dt>Площадь</dt><dd>{{ object.area }} м²</dd>
+        <dt>Цена</dt><dd>{{ object.price }} руб.{% if object.deal_type == 'rent' %}/мес.{% endif %}</dd>
+        <dt>Владелец</dt><dd>{{ object.owner.username }}</dd>
+    </dl>
+    <p class='description'>{{ object.description }}</p>
+    {% if user.is_authenticated and user.pk == object.owner_id %}
+        <p>
+            <a href='{% url 'properties:edit' pk=object.pk %}'>Редактировать</a>
+            <a href='{% url 'properties:delete' pk=object.pk %}'>Удалить</a>
+        </p>
+    {% elif user.profile and user.profile.role == 'seeker' %}
+        <p><a href='{% url 'properties:request' pk=object.pk %}'>Оставить заявку</a></p>
+    {% elif not user.is_authenticated %}
+        <p><a href='{% url 'accounts:login' %}'>Войдите</a> как соискатель, чтобы оставить заявку.</p>
+    {% endif %}
+    <p><a href='{% url 'properties:list' %}'>Вернуться в каталог</a></p>
+{% endblock %}
