@@ -4,6 +4,7 @@ from django.db import models
 from django.conf import settings
 from django.contrib.auth.models import User
 from django.core.validators import MinValueValidator
+from django.urls import reverse
 
 
 class Property(models.Model):
@@ -44,6 +45,9 @@ class Property(models.Model):
         ordering = ['-created_at']
         verbose_name = 'Объект недвижимости'
         verbose_name_plural = 'Объекты недвижимости'
+
+    def get_absolute_url(self) -> str:
+        return reverse('properties:detail', kwargs={'pk': self.pk})
 
     def __str__(self) -> str:
         return self.title

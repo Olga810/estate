@@ -1,0 +1,9 @@
+<article class='card'>
+    {% if object.photo %}
+        <img src='{{ object.photo.url }}' alt='{{ object.title }}' class='preview'>
+    {% endif %}
+    <h2><a href='{{ object.get_absolute_url }}'>{{ object.title }}</a></h2>
+    <p>{{ object.city }}, {{ object.address }}</p>
+    <p>{{ object.get_property_type_display }} · {{ object.rooms }} комн. · {{ object.area }} м²</p>
+    <p>{{ object.get_deal_type_display }} · {{ object.price }} руб.{% if object.deal_type == 'rent' %}/мес.{% endif %}</p>
+</article>

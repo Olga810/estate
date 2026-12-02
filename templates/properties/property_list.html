@@ -1,0 +1,26 @@
+{% extends 'base.html' %}
+{% block content %}
+    <h1>Каталог недвижимости</h1>
+    <form method='get' class='filters'>
+        {{ form.as_p }}
+        <button type='submit'>Найти</button>
+        <a href='{% url 'properties:list' %}'>Сбросить</a>
+    </form>
+    <p>Найдено объектов: {{ page_obj.paginator.count }}</p>
+    {% for object in object_list %}
+        {% include 'properties/card.html' %}
+    {% empty %}
+        <p>Объекты не найдены.</p>
+    {% endfor %}
+    {% if page_obj.paginator.num_pages > 1 %}
+        <nav aria-label='Страницы каталога'>
+            {% if page_obj.has_previous %}
+                <a href='{% querystring page=page_obj.previous_page_number %}'>Назад</a>
+            {% endif %}
+            <span>Страница {{ page_obj.number }} из {{ page_obj.paginator.num_pages }}</span>
+            {% if page_obj.has_next %}
+                <a href='{% querystring page=page_obj.next_page_number %}'>Далее</a>
+            {% endif %}
+        </nav>
+    {% endif %}
+{% endblock %}
