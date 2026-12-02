@@ -1,0 +1,12 @@
+{% extends 'base.html' %}
+{% block title %}Удаление объекта{% endblock %}
+{% block content %}
+    <h1>Удалить объект?</h1>
+    <p>{{ object.title }}</p>
+    <p>Связанные заявки тоже будут удалены.</p>
+    <form method='post'>
+        {% csrf_token %}
+        <button type='submit'>Удалить</button>
+        <a href='{{ object.get_absolute_url }}'>Отмена</a>
+    </form>
+{% endblock %}

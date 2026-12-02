@@ -1,0 +1,12 @@
+{% extends 'base.html' %}
+{% block title %}Заявка на сделку{% endblock %}
+{% block content %}
+    <h1>Заявка на сделку</h1>
+    <p>{{ property.title }} · {{ property.get_deal_type_display }}</p>
+    <form method='post'>
+        {% csrf_token %}
+        {{ form.as_p }}
+        <button type='submit'>Отправить заявку</button>
+    </form>
+    <p><a href='{% url 'properties:detail' pk=property.pk %}'>Вернуться к объекту</a></p>
+{% endblock %}

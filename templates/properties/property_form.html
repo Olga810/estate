@@ -1,0 +1,11 @@
+{% extends 'base.html' %}
+{% block title %}Объект недвижимости{% endblock %}
+{% block content %}
+    <h1>{% if object %}Редактировать объект{% else %}Добавить объект{% endif %}</h1>
+    <form method='post' enctype='multipart/form-data'>
+        {% csrf_token %}
+        {{ form.as_p }}
+        <button type='submit'>Сохранить</button>
+    </form>
+    <p><a href='{% url 'properties:mine' %}'>Мои объекты</a></p>
+{% endblock %}

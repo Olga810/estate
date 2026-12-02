@@ -1,0 +1,10 @@
+{% extends 'base.html' %}
+{% block title %}Мои объекты{% endblock %}
+{% block content %}
+    <h1>Мои объекты</h1>
+    {% for object in object_list %}
+        {% include 'properties/card.html' %}
+    {% empty %}
+        <p>У вас пока нет объектов недвижимости.</p>
+    {% endfor %}
+{% endblock %}
