@@ -1,6 +1,6 @@
 {% load static %}
 <!DOCTYPE html>
-<html lang='ru'>
+<html lang='ru' xmlns:accounts="http://www.w3.org/1999/xhtml">
 <head>
     <meta charset='UTF-8'>
     <meta name='viewport' content='width=device-width, initial-scale=1'>
@@ -8,6 +8,28 @@
     <link rel='stylesheet' href="{% static 'css/style.css' %}">
 </head>
 <body>
+    <header>
+        <nav>
+            <a href='{% url 'properties:list' %}'>Каталог недвижимости</a>
+            {% if user.is_authenticated %}
+                {% if user.profile and user.profile.role == 'owner' %}
+                    <a href='{% url 'properties:mine' %}'>Мои объекты</a>
+                    <a href='{% url 'properties:create' %}'>Добавить объект</a>
+                {% endif %}
+                {% if user.is_staff %}
+                    <a href='{% url 'admin:index' %}'>Админка</a>
+                {% endif %}
+                <span>{{ user.username }}{% if user.profile %} ({{ user.profile.get_role_display }}){% endif %}</span>
+                <form method='post' action='{% url 'accounts:logout' %}' class='inline'>
+                    {% csrf_token %}
+                    <button type='submit'>Выйти</button>
+                </form>
+            {% else %}
+                <a href='{% url 'accounts:login' %}'>Войти</a>
+                <a href='{% url 'accounts:register' %}'>Регистрация</a>
+            {% endif %}
+        </nav>
+    </header>
     <main>
         {% for message in messages %}
             <p class='message' role='status'>{{ message }}</p>

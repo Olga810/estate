@@ -23,7 +23,7 @@ def login_view(request: HttpRequest) -> HttpResponse:
     form = AuthenticationForm(request, data=request.POST or None)
     if request.method == 'POST' and form.is_valid():
         login(request, form.get_user())
-        # TODO: redirect to the main page
+        return redirect('properties:list')
     return render(request, 'accounts/login.html', {'form': form})
 
 

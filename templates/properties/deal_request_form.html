@@ -8,5 +8,5 @@
         {{ form.as_p }}
         <button type='submit'>Отправить заявку</button>
     </form>
-    <p><a href='{% url 'properties:detail' pk=property.pk %}'>Вернуться к объекту</a></p>
+    <p><a href='{{ property.get_absolute_url }}'>Вернуться к объекту</a></p>
 {% endblock %}

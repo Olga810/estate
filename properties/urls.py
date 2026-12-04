@@ -5,11 +5,11 @@ from . import views
 app_name = 'properties'
 
 urlpatterns = [
-    path('', views.property_list, name='list'),
-    path('properties/mine/', views.my_properties, name='mine'),
+    path('', views.PropertyListView.as_view(), name='list'),
+    path('properties/mine/', views.MyPropertiesView.as_view(), name='mine'),
     path('properties/create/', views.property_create, name='create'),
-    path('properties/<int:pk>/', views.property_detail, name='detail'),
-    path('properties/<int:pk>/edit/', views.property_edit, name='edit'),
-    path('properties/<int:pk>/delete/', views.property_delete, name='delete'),
+    path('properties/<int:pk>/', views.PropertyDetailView.as_view(), name='detail'),
+    path('properties/<int:pk>/edit/', views.PropertyUpdateView.as_view(), name='edit'),
+    path('properties/<int:pk>/delete/', views.PropertyDeleteView.as_view(), name='delete'),
     path('properties/<int:pk>/request/', views.deal_request_create, name='request'),
 ]
