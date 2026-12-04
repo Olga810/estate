@@ -2,11 +2,11 @@ from django.db.models import QuerySet
 from django.core.paginator import Paginator
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
-from django.contrib.auth.mixins import LoginRequiredMixin
+from django.contrib.auth.mixins import LoginRequiredMixin, UserPassesTestMixin
 from django.http import HttpRequest, HttpResponse, HttpResponseForbidden
 from django.shortcuts import get_object_or_404, render, redirect
 from django.urls import reverse_lazy
-from django.views.generic import ListView, DetailView, UpdateView, DeleteView
+from django.views.generic import ListView, DetailView, UpdateView, DeleteView, CreateView
 
 from accounts.models import Profile
 from .forms import PropertyFilterForm, PropertyForm, DealRequestForm
@@ -59,20 +59,21 @@ class MyPropertiesView(OwnedPropertyMixin, ListView):
     template_name = 'properties/my_properties.html'
 
 
-@login_required
-def property_create(request: HttpRequest) -> HttpResponse:
-    if not Profile.objects.filter(user=request.user, role=Profile.OWNER).exists():
-        return HttpResponseForbidden('Добавлять объекты недвижимости может только владелец')
+class PropertyCreateView(LoginRequiredMixin, UserPassesTestMixin, CreateView):
+    model = Property
+    form_class = PropertyForm
+    template_name = 'properties/property_form.html'
+    permission_denied_message = 'Добавлять объекты недвижимости может только владелец'
 
-    form = PropertyForm(request.POST or None, request.FILES or None)
+    def test_func(self):
+        return Profile.objects.filter(
+            user=self.request.user,
+            role=Profile.OWNER,
+        ).exists()
 
-    if request.method == 'POST' and form.is_valid():
-        property = form.save(commit=False)
-        property.owner = request.user
-        property.save()
-        return redirect(property)
-
-    return render(request, 'properties/property_form.html', context={'form': form})
+    def form_valid(self, form):
+        form.instance.owner = self.request.user
+        return super().form_valid(form)
 
 
 class PropertyUpdateView(OwnedPropertyMixin, UpdateView):
@@ -87,24 +88,39 @@ class PropertyDeleteView(OwnedPropertyMixin, DeleteView):
     http_method_names = ['get', 'post', 'head', 'options']
 
 
-@login_required
-def deal_request_create(request: HttpRequest, pk: int) -> HttpResponse:
-    property: Property = get_object_or_404(Property, pk=pk)
-    if not Profile.objects.filter(user=request.user, role=Profile.SEEKER).exists():
-        messages.warning(request, 'Отправлять заявки может только соискатель')
-        return redirect(property.get_absolute_url())
+class DealRequestCreateView(LoginRequiredMixin, UserPassesTestMixin, CreateView):
+    model = DealRequest
+    form_class = DealRequestForm
+    template_name = 'properties/deal_request_form.html'
 
-    form = DealRequestForm(request.POST or None)
-    if request.method == 'POST' and form.is_valid():
-        deal_request: DealRequest = form.save(commit=False)
-        deal_request.property = property
-        deal_request.applicant = request.user
-        deal_request.save()
-        messages.success(request, 'Заявка отправлена. С вами свяжутся по указанному телефону')
-        return redirect(property)
+    def setup(self, request, *args, **kwargs):
+        super().setup(request, *args, **kwargs)
+        self.property = get_object_or_404(Property, pk=self.kwargs['pk'])
 
-    return render(
-        request,
-        'properties/deal_request_form.html',
-        context={'form': form, 'property': property}
-    )
+    def test_func(self):
+        return Profile.objects.filter(
+            user=self.request.user,
+            role=Profile.SEEKER,
+        ).exists()
+
+    def handle_no_permission(self):
+        if not self.request.user.is_authenticated:
+            return super().handle_no_permission()
+        messages.warning(self.request, 'Отправлять заявки может только соискатель')
+        return redirect(self.property)
+
+    def get_context_data(self, **kwargs):
+        return super().get_context_data(property=self.property, **kwargs)
+
+    def form_valid(self, form):
+        form.instance.property = self.property
+        form.instance.applicant = self.request.user
+        messages.success(
+            self.request,
+            'Заявка отправлена. С вами свяжутся по указанному телефону',
+        )
+        return super().form_valid(form)
+
+    def get_success_url(self):
+        return self.property.get_absolute_url()
+    
