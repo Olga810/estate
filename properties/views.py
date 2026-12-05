@@ -2,7 +2,7 @@ from django.db.models import QuerySet
 from django.core.paginator import Paginator
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
-from django.contrib.auth.mixins import LoginRequiredMixin, UserPassesTestMixin
+from django.contrib.auth.mixins import LoginRequiredMixin
 from django.http import HttpRequest, HttpResponse, HttpResponseForbidden
 from django.shortcuts import get_object_or_404, render, redirect
 from django.urls import reverse_lazy
@@ -59,22 +59,21 @@ class MyPropertiesView(OwnedPropertyMixin, ListView):
     template_name = 'properties/my_properties.html'
 
 
-class PropertyCreateView(LoginRequiredMixin, UserPassesTestMixin, CreateView):
+class PropertyCreateView(LoginRequiredMixin, CreateView):
     model = Property
     form_class = PropertyForm
     template_name = 'properties/property_form.html'
-    permission_denied_message = 'Добавлять объекты недвижимости может только владелец'
 
-    def test_func(self):
-        return Profile.objects.filter(
-            user=self.request.user,
-            role=Profile.OWNER,
-        ).exists()
+    def dispatch(self, request: HttpRequest, *args, **kwargs) -> HttpResponse:
+        if request.user.is_authenticated:
+            if not Profile.objects.filter(user=request.user, role=Profile.OWNER).exists():
+                return HttpResponseForbidden('Добавлять объекты недвижимости может только владелец')
+        return super().dispatch(request, *args, **kwargs)
 
     def form_valid(self, form):
         form.instance.owner = self.request.user
         return super().form_valid(form)
-
+    
 
 class PropertyUpdateView(OwnedPropertyMixin, UpdateView):
     form_class = PropertyForm
@@ -88,39 +87,30 @@ class PropertyDeleteView(OwnedPropertyMixin, DeleteView):
     http_method_names = ['get', 'post', 'head', 'options']
 
 
-class DealRequestCreateView(LoginRequiredMixin, UserPassesTestMixin, CreateView):
+class DealRequestCreateView(LoginRequiredMixin, CreateView):
     model = DealRequest
     form_class = DealRequestForm
     template_name = 'properties/deal_request_form.html'
 
-    def setup(self, request, *args, **kwargs):
-        super().setup(request, *args, **kwargs)
-        self.property = get_object_or_404(Property, pk=self.kwargs['pk'])
-
-    def test_func(self):
-        return Profile.objects.filter(
-            user=self.request.user,
-            role=Profile.SEEKER,
-        ).exists()
-
-    def handle_no_permission(self):
-        if not self.request.user.is_authenticated:
-            return super().handle_no_permission()
-        messages.warning(self.request, 'Отправлять заявки может только соискатель')
-        return redirect(self.property)
+    def dispatch(self, request: HttpRequest, *args, **kwargs) -> HttpResponse:
+        self.property_obj = get_object_or_404(Property, pk=self.kwargs['pk'])
+        if request.user.is_authenticated:
+            if not Profile.objects.filter(user=request.user, role=Profile.SEEKER).exists():
+                messages.warning(request, 'Отправлять заявки может только соискатель')
+                return redirect(self.property_obj.get_absolute_url())
+        return super().dispatch(request, *args, **kwargs)
 
     def get_context_data(self, **kwargs):
-        return super().get_context_data(property=self.property, **kwargs)
+        context = super().get_context_data(**kwargs)
+        context['property'] = self.property_obj
+        return context
 
     def form_valid(self, form):
-        form.instance.property = self.property
+        form.instance.property = self.property_obj
         form.instance.applicant = self.request.user
-        messages.success(
-            self.request,
-            'Заявка отправлена. С вами свяжутся по указанному телефону',
-        )
+        messages.success(self.request, 'Заявка отправлена. С вами свяжутся по указанному телефону')
         return super().form_valid(form)
 
     def get_success_url(self):
-        return self.property.get_absolute_url()
+        return self.property_obj.get_absolute_url()
     
